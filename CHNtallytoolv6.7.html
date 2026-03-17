@@ -1,0 +1,593 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CHN Full Multi-Family Tally App</title>
+  <style>
+    :root{--bg:#f8fafc;--card:#fff;--line:#e2e8f0;--text:#0f172a;--muted:#475569;--accent:#2563eb;--danger:#dc2626;--success:#16a34a}
+    *{box-sizing:border-box} body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--text);line-height:1.5;overflow-wrap:break-word}
+    .wrap{max-width:1280px;margin:0 auto;padding:20px}.topbar{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;margin-bottom:16px}
+    .title h1{margin:0 0 6px;font-size:28px}.title p{margin:0;color:var(--muted)}
+    .actions{display:flex;flex-wrap:wrap;gap:8px}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:16px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+    button{border:0;background:var(--accent);color:#fff;padding:10px 14px;border-radius:10px;cursor:pointer;font-weight:600}
+    button.secondary{background:#fff;color:var(--text);border:1px solid var(--line)} button.danger{background:var(--danger)} button.success{background:var(--success)}
+    .status{padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;margin-bottom:16px}
+    .tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}.tab-btn{background:#fff;color:var(--text);border:1px solid var(--line)}
+    .tab-btn.active{background:var(--accent);color:#fff;border-color:var(--accent)} .tab-panel{display:none}.tab-panel.active{display:block}
+    .table-label{display:inline-block;margin-bottom:10px;padding:5px 10px;border-radius:999px;background:#dbeafe;color:#1d4ed8;font-size:12px;font-weight:700}
+    .section h2{margin:0 0 12px;font-size:20px}.section h3{margin:0 0 12px;font-size:16px}.small{font-size:12px;color:var(--muted)}
+    .form-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.form-grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.form-grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.full{grid-column:1 / -1}
+    label{display:block;font-size:13px;font-weight:700;margin-bottom:6px}.field, input,select,textarea{font-size:14px}.field input,.field select,.field textarea,input,select,textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;line-height:1.45}
+    textarea{min-height:88px;resize:vertical}
+    input[type="checkbox"]{width:auto;min-width:20px;max-width:20px;height:20px;flex:0 0 20px;padding:0}
+    .option-grid,.vector-grid,.transport-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+    .option-card,.vector-box,.transport-option{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px}
+    .option-card,.transport-option,.vector-box-head{display:flex;align-items:flex-start;gap:10px}.option-card span,.transport-option span,.vector-box-label{display:block;flex:1;min-width:0;line-height:1.5}
+    .vector-box{display:flex;flex-direction:column;gap:10px}.vector-box-title,.transport-item-title{font-weight:700;margin-bottom:8px}.transport-item{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff;margin-bottom:12px}
+    .matrix{border:1px solid var(--line);border-radius:14px;overflow:auto;background:#fff} table{width:100%;border-collapse:collapse}
+    th,td{border-bottom:1px solid var(--line);padding:10px;text-align:left;vertical-align:top;font-size:14px} th{background:#f8fafc;position:sticky;top:0}
+    .muted-box{background:#f8fafc;border:1px dashed var(--line);border-radius:12px;padding:12px;margin-bottom:12px}.inline-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+    .badge{display:inline-block;background:#e2e8f0;color:#0f172a;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700}.metric-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+    .metric-label{color:var(--muted);font-size:13px}.metric-value{font-size:24px;font-weight:700;margin-top:6px}.record-card{border:1px solid var(--line);border-radius:14px;padding:14px;background:#fff;margin-bottom:12px}
+    @media (max-width: 900px){.wrap{padding:14px}.form-grid,.form-grid-3,.form-grid-4,.metric-grid{grid-template-columns:1fr}}
+    @media (max-width: 700px){.option-grid,.vector-grid,.transport-options{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="title">
+      <h1>CHN Full Multi-Family Tally App</h1>
+      <p>Full questionnaire + save family response + clear form + tally all results from all tables. Export uses CSV for better compatibility with Excel on mobile devices.</p>
+    </div>
+    <div class="actions">
+      <button class="success" id="saveFamilyBtn">Save Family Response</button>
+      <button class="secondary" id="saveDraftBtn">Save Draft</button>
+      <button class="danger" id="clearFormBtn">Clear Form for Next Family</button>
+      <button class="danger" id="clearAllBtn">Delete All Saved Families</button>
+      <button class="secondary" id="exportExcelBtn">Export Organized CSV</button>
+    </div>
+  </div>
+
+  <div id="statusBox" class="status">Fill one household, click <strong>Save Family Response</strong>, then continue with the next one. Results tally across all saved families.</div>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="household">Household</button>
+    <button class="tab-btn" data-tab="members">Members</button>
+    <button class="tab-btn" data-tab="environment">Environment</button>
+    <button class="tab-btn" data-tab="health">Health</button>
+    <button class="tab-btn" data-tab="leadership">Leadership</button>
+    <button class="tab-btn" data-tab="results">Results</button>
+  </div>
+
+  <div id="tab-household" class="tab-panel active"></div>
+  <div id="tab-members" class="tab-panel"></div>
+  <div id="tab-environment" class="tab-panel"></div>
+  <div id="tab-health" class="tab-panel"></div>
+  <div id="tab-leadership" class="tab-panel"></div>
+  <div id="tab-results" class="tab-panel"></div>
+</div>
+
+<script>
+const familyTypes=['Nuclear Family','Extended Family','Blended Family','Compound Family','Cohabiting Family','Single Parent Family','Others'];
+const residenceTypes=['Urban','Rural']; const civilStatus=['Single','Married','Widowed','Separated','Others'];
+const educLevels=['NGC','EU','EG','HSU','HSG','PSUG','PSG','CUG','CG','PB','NA'];
+const ethnicities=['Ilocano','Tagalog','Kankanaey','Apayao','Isneg','Tinggian','Itneg','Others'];
+const religions=['Roman Catholic','Protestant','Islam','Others'];
+const consultationFacilities=['Medical Center','Provincial Hospital','District Hospital','Rural Health Unit','Private Hospital'];
+const yn=['Yes','No']; const yesNoMaybe=['Yes','No','N/A']; const frequencySimple=['Always','Sometimes','Never']; const dailyFreq=['Never','1/day','2/day','3/day','Other'];
+const adequacy=['Adequate','Inadequate']; const rmrnr=['R','MR','NR'];
+const basicNeeds=['Food','Clothing','Shelter','Water','Health/Illness Medication','Education','Transportation','Electric Bills','Water Bills','Communication','Others'];
+const livingSpace=['Living room','Dining room','Kitchen','Bedroom','Bathroom/Comfort room','Balcony','Terrace','Storage room','Attic','Garage','Backyard'];
+const sleepingArrangement=['Each family member has its own bedroom','Family members share a room with siblings','Parents have separate room','A room for visitors is available','Others'];
+const breedingSites=['Containers','Tires','Barrels','Plastic drums','Jerricans','Waste cans','Sewage/open water reservoir','Others'];
+const vectorCols=['Mosquitos','Cockroaches','Flies','Rodents','Others'];
+const accidentHazards=['Materials used in building the house','Falls','Poison','Fire hazards','Sharp objects','Suffocation'];
+const foodStorage=['Dry, hanged','Plastic containers','Glass containers','Frozen - Refrigerator','Frozen - Freezer','Frozen - Cooler','Others'];
+const cookingFacilities=['Sink','Stove - Electrical','Stove - Firewood/coal','Microwave oven','Pressure cooker','Rice cooker','Others'];
+const waterSources=['Ground (spring, drilled well, water pumps)','Surface (rivers, lakes, streams)','Precipitation harvesting (rooftop rainwater harvesting)'];
+const toiletTypes=['Water-sealed, sewer, septic tank','Water-sealed, another depository','Closed pit','Open pit','Others (pail system, etc.)','None'];
+const garbageTypes=['Liquid','Solid waste','Organic waste','Hazardous'];
+const drainageSystems=['Surface drainage system','Sub-surface drainage system','Tube well drainage system','Main drainage system'];
+const animalExcretaMethods=['Burned','Dumped at the backyard, open','Dumped and buried','Picked and used as fertilizer','Others'];
+const householdWasteMethods=['Burned','Recycled/Segregated','Dumped in a specific place and left to decompose','Sold to junkshops','Garbage collection (barangay)','Animal feeding (leftovers)','Others'];
+const neighborhoodKinds=['Single dwelling','Congested','Slum','Others'];
+const agencies=['Department of Health','DSWD','Population Commission','Department of Education','PhilHealth','PCSO','NGO','Others'];
+const commSources=['Radio','Television','Cellular phones','Newspaper','Magazines','Social Media','Others'];
+const transportTypes=['Bicycle','Motorcycle','Three-wheeler','Car','Truck','Bus','Others'];
+const communityActivities=['School Program','Fundraising Program','Environmental Programs','Community projects','Religious Activities','Youth Programs','Sports/Recreation','Others'];
+const activityRows=['Clean and Green','Fiestas - Boodle fight','Fiestas - Fun Run','Fiestas - Larong lahi','Fiestas - Liga','Fiestas - Pageant','Fiestas - Zumba','Fiestas - Others','Community assemblies','Health seminars / informal education','Health mission','Others'];
+const recreationOptions=['Outdoor activities/sports activities','Watching TV','Malling','Listening to the radio','Picnic','Strolling','Reading books/newspaper','Instrumental playing','Drawing or painting','Others'];
+const beliefs=['The family prepares and serves atang toward off sickness or illness of family member.','The family performs gulgul after burial.','The family believes that mangkukulam causes illness or sickness.','The family seeks albularyo whenever a member is sick/ill.','The family seeks agusuma when a member is bitten by a dog, snake, etc.','The family seeks manghihilot for abdominal pain, sprains, fractures, and musculoskeletal conditions.','The family believes in faith healers.','The family seeks magpapaanak who performs suob ritual.','The family seeks mangluluop.','The family seeks medico who prescribes prescription medicine/acupuncture.','The family drinks extracted oregano leaves to treat cough.','The family uses akot-akot mixed with vinegar to treat mumps.','The family member with measles wears black and does not look in the mirror.','The family member with chickenpox wears black.','The family uses hot calamansi juice to treat cough.','The family believes a stye can be cured by breastmilk or contact with a child’s penis.','The family uses aloe vera or malunggay leaves to treat wounds.','Others'];
+const preventiveServices=['Expanded Program on Immunization','Maintenance (DM & HPN)','Dietary Counseling','Chlorination of water'];
+const physicalParts=['Eyes','Ears','Nose','Mouth, Teeth, Throat','Neck','Cardiovascular','Abdomen','Musculoskeletal: ROM','Leg'];
+
+const draftKey='chn_full_multi_draft', familiesKey='chn_full_multi_records';
+let state={memberCount:6};
+let metaRegistry=[]; // {agg,tableId,tableTitle,label,kind}
+
+function setStatus(msg){document.getElementById('statusBox').innerHTML=msg}
+function escapeHtml(str){return String(str).replace(/[&<>\"]/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[s]))}
+function escapeAttr(str){return String(str).replace(/"/g,'&quot;')}
+function normalizeKey(key){
+  return String(key)
+    .replace(/^m\d+_/,'m_')
+    .replace(/^t6_name_\d+$/,'t6_name_')
+    .replace(/^t6_educ_\d+$/,'t6_educ_')
+    .replace(/^t7_name_\d+$/,'t7_name_')
+    .replace(/^t7_ethnicity_\d+$/,'t7_ethnicity_')
+    .replace(/^t7_religion_\d+$/,'t7_religion_')
+    .replace(/^t9_name_\d+$/,'t9_name_')
+    .replace(/^t9_activity_\d+__/,'t9_activity__')
+    .replace(/_(\d+)$/,'_');
+}
+function beginRegistry(){ metaRegistry=[]; }
+function reg(tableId,tableTitle,label,key,kind){
+  const agg=normalizeKey(key);
+  if(!metaRegistry.some(x=>x.agg===agg)) metaRegistry.push({agg,tableId,tableTitle,label,kind});
+  return agg;
+}
+function fieldWrap(label, inner){ return `<div class="field"><label>${label}</label>${inner}</div>`; }
+function inputField(tableId,tableTitle,label,key,type='text'){
+  const agg=reg(tableId,tableTitle,label,key,type==='date'||type==='number'?'text':'text');
+  return `<div class="field"><label>${label}</label><input type="${type}" data-key="${escapeAttr(key)}" data-agg="${escapeAttr(agg)}" value=""></div>`;
+}
+function textareaField(tableId,tableTitle,label,key){
+  const agg=reg(tableId,tableTitle,label,key,'text');
+  return `<div class="field"><label>${label}</label><textarea data-key="${escapeAttr(key)}" data-agg="${escapeAttr(agg)}"></textarea></div>`;
+}
+function selectField(tableId,tableTitle,label,key,options){
+  const agg=reg(tableId,tableTitle,label,key,'select');
+  return `<div class="field"><label>${label}</label><select data-key="${escapeAttr(key)}" data-agg="${escapeAttr(agg)}"><option value="">Select</option>${options.map(o=>`<option value="${escapeAttr(o)}">${escapeHtml(o)}</option>`).join('')}</select></div>`;
+}
+function checkboxGrid(tableId,tableTitle,label,options,keyPrefix){
+  options.forEach(opt=>reg(tableId,tableTitle,label+' — '+opt, keyPrefix+'__'+opt, 'checkbox'));
+  return `<div class="section"><label>${label}</label><div class="option-grid">${options.map(opt=>`<label class="option-card"><input type="checkbox" data-key="${escapeAttr(keyPrefix+'__'+opt)}" data-agg="${escapeAttr(normalizeKey(keyPrefix+'__'+opt))}"><span>${escapeHtml(opt)}</span></label>`).join('')}</div></div>`;
+}
+function matrix(tableId,tableTitle,rows,cols,keyPrefix){
+  rows.forEach(r=>reg(tableId,tableTitle,r,keyPrefix+'__'+r,'select'));
+  return `<div class="card section"><h3>${tableTitle}</h3><div class="matrix"><table><thead><tr><th>Item</th><th>Value</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${escapeHtml(r)}</td><td><select data-key="${escapeAttr(keyPrefix+'__'+r)}" data-agg="${escapeAttr(normalizeKey(keyPrefix+'__'+r))}"><option value="">Select</option>${cols.map(c=>`<option value="${escapeAttr(c)}">${escapeHtml(c)}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table></div></div>`;
+}
+
+function getDraft(){ try{return JSON.parse(localStorage.getItem(draftKey)||'{}')}catch(e){return {}} }
+function getFamilies(){ try{return JSON.parse(localStorage.getItem(familiesKey)||'[]')}catch(e){return []} }
+function collectDataFromDom(){
+  const data={memberCount:state.memberCount};
+  document.querySelectorAll('[data-key]').forEach(el=>{ data[el.dataset.key] = el.type==='checkbox' ? el.checked : el.value; });
+  return data;
+}
+function loadDraftIntoDom(){
+  const data=getDraft();
+  if(data.memberCount) state.memberCount=Math.max(1,+data.memberCount||6);
+  document.querySelectorAll('[data-key]').forEach(el=>{
+    const v=data[el.dataset.key];
+    if(typeof v==='undefined') return;
+    if(el.type==='checkbox') el.checked=!!v; else el.value=v;
+  });
+}
+function saveDraftOnly(){
+  const data=collectDataFromDom();
+  localStorage.setItem(draftKey, JSON.stringify(data));
+  setStatus('Draft saved for the current household.');
+  renderResults();
+}
+function hasMeaningfulData(data){ return Object.keys(data).some(k=>k!=='memberCount' && data[k]!=='' && data[k]!==false && data[k]!=null); }
+function clearFormDom(){ document.querySelectorAll('[data-key]').forEach(el=>{ if(el.type==='checkbox') el.checked=false; else el.value=''; }); }
+function clearFormForNextFamily(){
+  localStorage.removeItem(draftKey);
+  state.memberCount=6;
+  renderAll();
+  setStatus('Form cleared. You can now encode the next family.');
+}
+function saveCurrentFamily(){
+  const data=collectDataFromDom();
+  if(!hasMeaningfulData(data)){ setStatus('Nothing to save yet. Fill at least one field first.'); return; }
+  const fams=getFamilies(); data._savedAt=new Date().toISOString(); fams.push(data);
+  localStorage.setItem(familiesKey, JSON.stringify(fams)); localStorage.removeItem(draftKey); state.memberCount=6; renderAll();
+  setStatus(`Family response saved. Total saved families: <strong>${fams.length}</strong>. The form was reset for the next family.`);
+}
+function clearAllFamilies(){
+  localStorage.removeItem(draftKey); localStorage.removeItem(familiesKey); state.memberCount=6; renderAll();
+  setStatus('All saved families and the current draft were deleted.');
+}
+function addMember(){ saveDraftOnly(); state.memberCount++; renderAll(); }
+function removeMember(){ if(state.memberCount<=1) return; saveDraftOnly(); state.memberCount--; const d=getDraft(); d.memberCount=state.memberCount; localStorage.setItem(draftKey,JSON.stringify(d)); renderAll(); }
+
+function valueTypeForMeta(meta, values){
+  if(meta.kind==='checkbox') return 'checkbox';
+  if(meta.kind==='select') return 'select';
+  const uniq=[...new Set(values.filter(v=>v!=='' && v!=null))];
+  return uniq.length && uniq.length<=10 ? 'select' : 'text';
+}
+function tallyMetaAcrossRecords(records, meta){
+  const vals=[];
+  records.forEach(r=>{
+    if(meta.agg.includes('_')){
+      Object.keys(r).forEach(k=>{ if(normalizeKey(k)===meta.agg){ const v=r[k]; if(v!=='' && v!==false && v!=null) vals.push(v===true?'Checked':String(v)); } });
+    } else {
+      const v=r[meta.agg]; if(v!=='' && v!==false && v!=null) vals.push(v===true?'Checked':String(v));
+    }
+  });
+  if(meta.kind==='checkbox'){
+    return {mode:'count', counts:{Checked: vals.length}};
+  }
+  const type=valueTypeForMeta(meta, vals);
+  if(type==='text') return {mode:'entries', count: vals.length};
+  const counts={}; vals.forEach(v=>{counts[v]=(counts[v]||0)+1});
+  return {mode:'count', counts};
+}
+function renderCountTable(title, counts){
+  const entries=Object.entries(counts).sort((a,b)=>String(a[0]).localeCompare(String(b[0])));
+  return `<div class="record-card"><strong>${escapeHtml(title)}</strong><div class="matrix" style="margin-top:10px"><table><thead><tr><th>Result</th><th>Count</th></tr></thead><tbody>${entries.length?entries.map(([k,v])=>`<tr><td>${escapeHtml(k)}</td><td>${v}</td></tr>`).join(''):'<tr><td colspan="2">No data yet.</td></tr>'}</tbody></table></div></div>`;
+}
+function renderEntriesTable(title, count){
+  return `<div class="record-card"><strong>${escapeHtml(title)}</strong><div class="matrix" style="margin-top:10px"><table><thead><tr><th>Result</th><th>Value</th></tr></thead><tbody><tr><td>Entries</td><td>${count}</td></tr></tbody></table></div></div>`;
+}
+function xmlEscape(v){ return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;'); }
+function makeWorksheet(name, rows){
+  let xml='<Worksheet ss:Name="'+xmlEscape(name).slice(0,31)+'"><Table>';
+  rows.forEach(row=>{ xml+='<Row>'; row.forEach(cell=>{ xml+='<Cell><Data ss:Type="String">'+xmlEscape(cell)+'</Data></Cell>'; }); xml+='</Row>'; });
+  xml+='</Table></Worksheet>'; return xml;
+}
+
+
+function csvEscape(v){
+  const s = String(v == null ? '' : v).replace(/"/g, '""');
+  return '"' + s + '"';
+}
+function pushSection(lines, title, header, rows){
+  lines.push([title]);
+  if(header && header.length) lines.push(header);
+  (rows || []).forEach(r => lines.push(r));
+  lines.push([]);
+}
+function exportExcel(){
+  const records = getFamilies();
+  const current = collectDataFromDom();
+  const source = records.length ? records : (hasMeaningfulData(current) ? [current] : []);
+  if(!source.length){
+    setStatus('No saved family responses yet. Save at least one family before exporting.');
+    return;
+  }
+
+  const grouped = {};
+  metaRegistry.forEach(m => {
+    if(!grouped[m.tableId]) grouped[m.tableId] = {title: m.tableTitle, items: []};
+    grouped[m.tableId].items.push(m);
+  });
+
+  const lines = [];
+  pushSection(lines, 'SUMMARY', ['Metric','Value'], [
+    ['Saved Families', source.length],
+    ['Current Member Slots', state.memberCount],
+    ['Total Registered Tables', Object.keys(grouped).length]
+  ]);
+
+  const familyRows = [];
+  source.forEach((r, idx) => {
+    familyRows.push([
+      idx + 1,
+      r.table1_household_code || '',
+      r.table1_address || '',
+      r.table1_family_type || '',
+      r._savedAt || ''
+    ]);
+  });
+  pushSection(lines, 'SAVED FAMILY LIST', ['Family No.','Household Code','Address','Type of Family','Saved At'], familyRows);
+
+  Object.entries(grouped).sort((a,b)=>a[0].localeCompare(b[0])).forEach(([id, obj]) => {
+    const rows = [];
+    obj.items.forEach(meta => {
+      const tally = tallyMetaAcrossRecords(source, meta);
+      if(tally.mode === 'entries'){
+        rows.push([meta.label, 'Entries', tally.count]);
+      } else {
+        const entries = Object.entries(tally.counts).sort((a,b)=>String(a[0]).localeCompare(String(b[0])));
+        if(entries.length){
+          entries.forEach(([k,v], idx2) => {
+            rows.push([idx2 === 0 ? meta.label : '', k, v]);
+          });
+        } else {
+          rows.push([meta.label, 'No data', 0]);
+        }
+      }
+    });
+    pushSection(lines, id + ' — ' + obj.title, ['Result','Answer / Category','Count'], rows);
+  });
+
+  const rawRows = [];
+  source.forEach((r, idx) => {
+    Object.keys(r).sort().forEach(k => {
+      if(k === 'memberCount' || k === '_savedAt') return;
+      const v = r[k];
+      if(v === '' || v === false || v == null) return;
+      const agg = normalizeKey(k);
+      const meta = metaRegistry.find(m => m.agg === agg);
+      rawRows.push([
+        idx + 1,
+        meta ? (meta.tableId + ' — ' + meta.tableTitle) : 'UNMAPPED',
+        meta ? meta.label : k,
+        v === true ? 'Checked' : String(v)
+      ]);
+    });
+  });
+  pushSection(lines, 'RAW ENCODED VALUES', ['Family No.','Table','Result','Value'], rawRows);
+
+  const csv = lines.map(row => (row || []).map(csvEscape).join(',')).join('\r\n');
+  const blob = new Blob(['\ufeff', csv], {type:'text/csv;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'chn_full_multi_family_organized.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+  setStatus('Organized CSV exported. Open it in Excel, Numbers, or Google Sheets.');
+}
+
+function renderHousehold(){
+  const el=document.getElementById('tab-household');
+  el.innerHTML=`
+    <div class="card section"><div class="table-label">Table 1</div><h2>Types of Family, Dominant Family Members, General Family Relationship and Dynamics</h2><div class="form-grid">
+      ${selectField('HH1','Household Profile Results','Type of Family','table1_family_type',familyTypes)}
+      ${inputField('HH1','Household Profile Results','Dominant Family Members','table1_dominant')}
+      ${inputField('HH1','Household Profile Results','Household Code','table1_household_code')}
+      ${inputField('HH1','Household Profile Results','Address / Location','table1_address')}
+      ${selectField('HH1','Household Profile Results','Conflict Between Family Members','table1_conflict',['Evident','Not Evident'])}
+      ${inputField('HH1','Household Profile Results','Cause of Conflict (Specify)','table1_conflict_cause')}
+      <div class="full">${textareaField('HH1','Household Profile Results','General Family Relationship / Dynamics','table1_relationship')}</div>
+    </div></div>
+    <div class="card section"><div class="table-label">Table 2</div><h2>Decision Maker for Allocation of Money, Occupation, Place of Work, Income, and Other Sources of Income</h2><div class="form-grid-4">
+      ${inputField('HH2','Economic Information Results','Name of Family Member','table2_name')}
+      ${selectField('HH2','Economic Information Results','Decision-maker for Allocation of Money','table2_money_decision',yn)}
+      ${inputField('HH2','Economic Information Results','Occupation (Blue Collar)','table2_blue')}
+      ${inputField('HH2','Economic Information Results','Occupation (White Collar)','table2_white')}
+      ${selectField('HH2','Economic Information Results','Place of Work','table2_place_work',['Inside Locality','Outside Locality','Overseas'])}
+      ${inputField('HH2','Economic Information Results','Income','table2_income')}
+      ${inputField('HH2','Economic Information Results','Other Source of Income 1','table2_other_income_1')}
+      ${inputField('HH2','Economic Information Results','Other Source of Income 2','table2_other_income_2')}
+    </div>${checkboxGrid('HH2','Economic Information Results','Other Sources of Income',['4Ps','Relatives Abroad','Others'],'table2_sources')}</div>
+    <div class="card section"><div class="table-label">Table 3</div><h2>Summary of Monthly Income</h2><div class="form-grid">${selectField('HH3','Monthly Income Results','Family Income Bracket','table3_income_bracket',['At least Php157,800 (Rich)','Php118,350 – Php157,800 (Upper Income)','Php78,900 – Php118,350 (Upper Middle Income)','Php31,560 – Php78,900 (Middle Middle Income)','Php15,780 – Php31,560 (Lower Middle Income)','Php7,890 – Php15,780 (Low Income)','Less than Php7,890 per month (Poor)'])}</div></div>
+    ${matrix('HH4','Basic Necessities Results', basicNeeds, adequacy, 'table4_basic_need')}
+    <div class="card section"><div class="table-label">Table 5</div><h2>Monthly Expenses</h2><div class="form-grid">
+      ${selectField('HH5','Monthly Expenses Results','Monthly Expenses Bracket','table5_expense_bracket',['15000 - Above','13000 – 14999','11000 – 12999','9000 – 10999','7000 – 8999','5000 – 6999','3000 – 4999','1000 – 2999','>1000'])}
+      ${inputField('HH5','Monthly Expenses Results','Actual Monthly Expenses','table5_actual_expenses')}
+    </div></div>
+    <div class="card section"><div class="table-label">Table 8</div><h2>Significant Others and Role in Family Life</h2>${Array.from({length:6},(_,i)=>`<div class="muted-box"><div class="form-grid">
+      ${inputField('HH8','Significant Others Results',`Name of Significant Other ${i+1}`,'table8_name_'+i)}
+      ${inputField('HH8','Significant Others Results','Relationship to the Family','table8_relationship_'+i)}
+      <div class="full">${textareaField('HH8','Significant Others Results','Role in the Family','table8_role_'+i)}</div>
+    </div></div>`).join('')}</div>
+  `;
+}
+function renderMembers(){
+  const el=document.getElementById('tab-members');
+  el.innerHTML=`
+    <div class="card section"><div class="inline-actions"><div class="table-label">Dynamic Family Members</div><button onclick="addMember()">Add Family Member</button><button class="danger" onclick="removeMember()">Remove Family Member</button><span class="badge">Current family members: ${state.memberCount}</span></div><div class="small">This updates the member-based tables and tallies.</div></div>
+    <div class="card section"><div class="table-label">Table 1</div><h2>Family Member Demographic Data</h2>${Array.from({length:state.memberCount},(_,i)=>`<div class="muted-box"><h3>Family Member ${i+1}</h3><div class="form-grid-4">
+      ${inputField('MEM1','Demographic Member Results','Name','m'+i+'_name')}
+      ${selectField('MEM1','Demographic Member Results','Sex','m'+i+'_sex',['Male','Female'])}
+      ${inputField('MEM1','Demographic Member Results','Age','m'+i+'_age')}
+      ${selectField('MEM1','Demographic Member Results','Civil Status','m'+i+'_civil_status',civilStatus)}
+      ${inputField('MEM1','Demographic Member Results','Position in the Family','m'+i+'_position')}
+      ${inputField('MEM1','Demographic Member Results','Place of Residence','m'+i+'_residence')}
+      ${selectField('MEM1','Demographic Member Results','Type of Residence','m'+i+'_residence_type',residenceTypes)}
+      ${inputField('MEM1','Demographic Member Results','General Family Relationship / Dynamics','m'+i+'_family_dyn')}
+    </div></div>`).join('')}</div>
+    <div class="card section"><div class="table-label">Table 6</div><h2>Educational Attainment</h2>${Array.from({length:state.memberCount},(_,i)=>`<div class="muted-box"><div class="form-grid">
+      ${inputField('MEM6','Educational Attainment Tally','Family Member Name','t6_name_'+i)}
+      ${selectField('MEM6','Educational Attainment Tally','Highest Educational Attainment','t6_educ_'+i,educLevels)}
+    </div></div>`).join('')}</div>
+    <div class="card section"><div class="table-label">Table 7</div><h2>Ethnicity Background and Religious Affiliation</h2>${Array.from({length:state.memberCount},(_,i)=>`<div class="muted-box"><div class="form-grid-3">
+      ${inputField('MEM7','Ethnicity and Religion Tally','Family Member Name','t7_name_'+i)}
+      ${selectField('MEM7','Ethnicity and Religion Tally','Ethnicity','t7_ethnicity_'+i,ethnicities)}
+      ${selectField('MEM7','Ethnicity and Religion Tally','Religion','t7_religion_'+i,religions)}
+    </div></div>`).join('')}</div>
+    <div class="card section"><div class="table-label">Table 9</div><h2>Relationship of the Family to a Larger Community</h2>${Array.from({length:state.memberCount},(_,i)=>`<div class="muted-box">
+      <div class="form-grid">${inputField('MEM9','Community Relationship Results','Member of the Family','t9_name_'+i)}</div>
+      ${checkboxGrid('MEM9','Community Relationship Results','Community Activities',communityActivities,'t9_activity_'+i)}
+    </div>`).join('')}</div>
+  `;
+}
+function renderEnvironment(){
+  const el=document.getElementById('tab-environment');
+  el.innerHTML=`
+    ${matrix('ENV1.1','Table 1.1 — Adequacy of Living Space Results',livingSpace,adequacy,'t11_livingspace')}
+    <div class="card section"><div class="table-label">Table 1.2</div><h2>Sleeping Arrangement</h2>${checkboxGrid('ENV1.2','Table 1.2 — Sleeping Arrangement Results','Description',sleepingArrangement,'t12_sleeping')}</div>
+    <div class="card section"><div class="table-label">Table 1.3</div><h2>Presence of Breeding / Resting Sites of Vectors</h2>${breedingSites.map(site=>`<div class="muted-box"><div class="vector-box-title">${escapeHtml(site)}</div><div class="vector-grid">${vectorCols.map(v=>{reg('ENV1.3','Table 1.3 — Breeding / Resting Sites of Vectors Results',site+' - '+v,'t13__'+site+'__'+v,'checkbox'); return `<label class="vector-box"><div class="vector-box-head"><input type="checkbox" data-key="${escapeAttr('t13__'+site+'__'+v)}" data-agg="${escapeAttr(normalizeKey('t13__'+site+'__'+v))}"><span class="vector-box-label">${escapeHtml(v)}</span></div></label>`;}).join('')}</div></div>`).join('')}</div>
+    <div class="card section"><div class="table-label">Table 1.4</div><h2>Presence of Accident Hazards</h2>${checkboxGrid('ENV1.4','Table 1.4 — Accident Hazards Results','Accident Hazards Observed',accidentHazards,'t14_hazards')}</div>
+    <div class="card section"><div class="table-label">Table 1.5</div><h2>Food Storage and Cooking Facilities</h2>${checkboxGrid('ENV1.5F','Table 1.5 — Food Storage Results','Food Storage Observed',foodStorage,'t15_food_storage')}${checkboxGrid('ENV1.5C','Table 1.5 — Cooking Facilities Results','Cooking Facilities',cookingFacilities,'t15_cooking')}</div>
+    <div class="card section"><div class="table-label">Table 2.1</div><h2>Water Supply</h2><div class="form-grid-3">
+      ${selectField('ENV2.1','Table 2.1 — Water Supply Results','Source','t21_source',waterSources)}
+      ${inputField('ENV2.1','Table 2.1 — Water Supply Results','Rank Observed','t21_rank')}
+      ${selectField('ENV2.1','Table 2.1 — Water Supply Results','Ownership','t21_ownership',['Individual/private','Centralized/public'])}
+      ${selectField('ENV2.1','Table 2.1 — Water Supply Results','Potability','t21_potability',['Chlorinated','Unchlorinated'])}
+    </div></div>
+    <div class="card section"><div class="table-label">Table 2.2</div><h2>Distance of the Septic Tank from the Source of Water Supply</h2>${selectField('ENV2.2','Table 2.2 — Septic Tank Distance Results','Observed','t22_distance',['>25 meters','<25 meters'])}</div>
+    <div class="card section"><div class="table-label">Table 2.3</div><h2>Toilet Facility</h2><div class="form-grid-3">
+      ${selectField('ENV2.3','Table 2.3 — Toilet Facility Results','Type','t23_type',toiletTypes)}
+      ${selectField('ENV2.3','Table 2.3 — Toilet Facility Results','Condition','t23_condition',['Maintained in good condition','Unmonitored'])}
+      ${selectField('ENV2.3','Table 2.3 — Toilet Facility Results','Ownership','t23_ownership',['Exclusively used by household','Shared with another household'])}
+    </div></div>
+    <div class="card section"><div class="table-label">Table 2.4</div><h2>Garbage / Refuse Disposal</h2>${checkboxGrid('ENV2.4','Table 2.4 — Garbage Disposal Results','Garbage Disposal Observed',garbageTypes,'t24_garbage')}</div>
+    <div class="card section"><div class="table-label">Table 2.5</div><h2>Drainage System</h2>${checkboxGrid('ENV2.5','Table 2.5 — Drainage System Results','Type Observed',drainageSystems,'t25_drainage')}<div class="form-grid">${selectField('ENV2.5','Table 2.5 — Drainage System Results','Drainage Type','t25_type',['Open','Close'])}</div></div>
+    <div class="card section"><div class="table-label">Table 2.6</div><h2>Animal Excreta</h2>${checkboxGrid('ENV2.6','Table 2.6 — Animal Excreta Results','Waste Disposal Observed',animalExcretaMethods,'t26_animal')}</div>
+    <div class="card section"><div class="table-label">Table 2.7</div><h2>Household Waste</h2>${checkboxGrid('ENV2.7','Table 2.7 — Household Waste Results','Waste Disposal Observed',householdWasteMethods,'t27_household_waste')}</div>
+    <div class="card section"><div class="table-label">Table 2.8</div><h2>Kind of Neighborhood</h2>${checkboxGrid('ENV2.8','Table 2.8 — Kind of Neighborhood Results','Type Observed',neighborhoodKinds,'t28_neighborhood')}</div>
+    <div class="card section"><div class="table-label">Table 2.9</div><h2>Social and Health Facilities Available</h2>${agencies.map((a,i)=>`<div class="muted-box"><div class="form-grid">${inputField('ENV2.9','Table 2.9 — Social and Health Facilities Results',a+' - Distance','t29_distance_'+i)}${textareaField('ENV2.9','Table 2.9 — Social and Health Facilities Results',a+' - Assistance Provided','t29_assistance_'+i)}</div></div>`).join('')}</div>
+    <div class="card section"><div class="table-label">Table 2.10</div><h2>Communication and Transportation Facilities</h2>${commSources.map((s,i)=>`<div class="muted-box"><div class="form-grid">${selectField('ENV2.10C','Table 2.10 — Communication Results',s+' - Availability','t210_comm_avail_'+i,yn)}${inputField('ENV2.10C','Table 2.10 — Communication Results',s+' - Frequency (per week)','t210_comm_freq_'+i)}</div></div>`).join('')}${transportTypes.map((t,i)=>{reg('ENV2.10T','Table 2.10 — Transportation Results',t+' - Private utility','t210_transport_private_'+i,'checkbox'); reg('ENV2.10T','Table 2.10 — Transportation Results',t+' - Public utility','t210_transport_public_'+i,'checkbox'); return `<div class="transport-item"><div class="transport-item-title">${escapeHtml(t)}</div><div class="transport-options"><label class="transport-option"><input type="checkbox" data-key="${escapeAttr('t210_transport_private_'+i)}" data-agg="${escapeAttr(normalizeKey('t210_transport_private_'+i))}"><span>Private utility</span></label><label class="transport-option"><input type="checkbox" data-key="${escapeAttr('t210_transport_public_'+i)}" data-agg="${escapeAttr(normalizeKey('t210_transport_public_'+i))}"><span>Public utility</span></label></div></div>`;}).join('')}</div>
+  `;
+}
+function renderHealth(){
+  const el=document.getElementById('tab-health');
+  el.innerHTML=`
+    ${matrix('H1','Table 1 — Participation of Community Activities Results',activityRows,frequencySimple,'h1_participation')}
+    <div class="card section"><div class="table-label">Table 2</div><h2>Recreational Activities / Sports Activities</h2>${checkboxGrid('H2','Table 2 — Recreational Activities Results','Activities Availability',recreationOptions,'h2_recreation')}</div>
+    <div class="card section"><div class="table-label">Table 3.1</div><h2>Hospitalization</h2>${Array.from({length:state.memberCount},(_,i)=>`<div class="muted-box"><div class="form-grid-3">${inputField('H3.1','Table 3.1 — Hospitalization Results','Family Member','h31_member_'+i)}${inputField('H3.1','Table 3.1 — Hospitalization Results','Facility','h31_facility_'+i)}${inputField('H3.1','Table 3.1 — Hospitalization Results','Diagnosis','h31_diagnosis_'+i)}${inputField('H3.1','Table 3.1 — Hospitalization Results','Date of Hospitalization','h31_date_'+i,'date')}${inputField('H3.1','Table 3.1 — Hospitalization Results','Days of Stay','h31_days_'+i)}${textareaField('H3.1','Table 3.1 — Hospitalization Results','Laboratory Procedures and Result','h31_lab_'+i)}<div class="full">${textareaField('H3.1','Table 3.1 — Hospitalization Results','Remarks (Maintenance, diet, etc.)','h31_remarks_'+i)}</div></div></div>`).join('')}</div>
+    <div class="card section"><div class="table-label">Table 3.2</div><h2>Consultation</h2>${Array.from({length:state.memberCount},(_,i)=>`<div class="muted-box"><div class="form-grid-3">${inputField('H3.2','Table 3.2 — Consultation Results','Family Member','h32_member_'+i)}${selectField('H3.2','Table 3.2 — Consultation Results','Facility','h32_facility_'+i,consultationFacilities)}${inputField('H3.2','Table 3.2 — Consultation Results','Reason','h32_reason_'+i)}${selectField('H3.2','Table 3.2 — Consultation Results','Frequency','h32_frequency_'+i,frequencySimple)}</div></div>`).join('')}</div>
+    <div class="card section"><div class="table-label">Table 3.3</div><h2>Childhood Illnesses</h2>${Array.from({length:state.memberCount},(_,i)=>`<div class="muted-box"><div class="form-grid-4">${inputField('H3.3','Table 3.3 — Childhood Illnesses Results','Family Member','h33_member_'+i)}${selectField('H3.3','Table 3.3 — Childhood Illnesses Results','Chickenpox','h33_chickenpox_'+i,yesNoMaybe)}${inputField('H3.3','Table 3.3 — Childhood Illnesses Results','Chickenpox Management','h33_chickenpox_mgmt_'+i)}${selectField('H3.3','Table 3.3 — Childhood Illnesses Results','Measles','h33_measles_'+i,yesNoMaybe)}${inputField('H3.3','Table 3.3 — Childhood Illnesses Results','Measles Management','h33_measles_mgmt_'+i)}${selectField('H3.3','Table 3.3 — Childhood Illnesses Results','Mumps','h33_mumps_'+i,yesNoMaybe)}${inputField('H3.3','Table 3.3 — Childhood Illnesses Results','Mumps Management','h33_mumps_mgmt_'+i)}${selectField('H3.3','Table 3.3 — Childhood Illnesses Results','Rubella','h33_rubella_'+i,yesNoMaybe)}${inputField('H3.3','Table 3.3 — Childhood Illnesses Results','Rubella Management','h33_rubella_mgmt_'+i)}</div></div>`).join('')}</div>
+    <div class="card section"><div class="table-label">Table 3.4</div><h2>Surgical History</h2>${Array.from({length:state.memberCount},(_,i)=>`<div class="muted-box"><div class="form-grid-3">${inputField('H3.4','Table 3.4 — Surgical History Results','Family Member','h34_member_'+i)}${inputField('H3.4','Table 3.4 — Surgical History Results','Injury','h34_injury_'+i)}${inputField('H3.4','Table 3.4 — Surgical History Results','Procedure Done','h34_proc_'+i)}${inputField('H3.4','Table 3.4 — Surgical History Results','Date','h34_date_'+i,'date')}${inputField('H3.4','Table 3.4 — Surgical History Results','Facility','h34_facility_'+i)}${inputField('H3.4','Table 3.4 — Surgical History Results','Surgeon','h34_surgeon_'+i)}${inputField('H3.4','Table 3.4 — Surgical History Results','Complications','h34_comp_'+i)}</div></div>`).join('')}</div>
+    <div class="card section"><div class="table-label">Table 3.5</div><h2>Injuries / Accidents</h2>${Array.from({length:state.memberCount},(_,i)=>`<div class="muted-box"><div class="form-grid">${inputField('H3.5','Table 3.5 — Injuries / Accidents Results','Family Member','h35_member_'+i)}${inputField('H3.5','Table 3.5 — Injuries / Accidents Results','Type of Injury / Accident','h35_type_'+i)}<div class="full">${textareaField('H3.5','Table 3.5 — Injuries / Accidents Results','Management','h35_mgmt_'+i)}</div></div></div>`).join('')}</div>
+    <div class="card section"><div class="table-label">Table 3.6</div><h2>OB / GYN History</h2>${Array.from({length:state.memberCount},(_,i)=>`<div class="muted-box"><div class="form-grid-4">${inputField('H3.6','Table 3.6 — OB / GYN History Results','Family Member','h36_member_'+i)}${inputField('H3.6','Table 3.6 — OB / GYN History Results','Total Number of Pregnancies','h36_preg_'+i)}${inputField('H3.6','Table 3.6 — OB / GYN History Results','T','h36_t_'+i)}${inputField('H3.6','Table 3.6 — OB / GYN History Results','P','h36_p_'+i)}${inputField('H3.6','Table 3.6 — OB / GYN History Results','A','h36_a_'+i)}${inputField('H3.6','Table 3.6 — OB / GYN History Results','L','h36_l_'+i)}${inputField('H3.6','Table 3.6 — OB / GYN History Results','M','h36_m_'+i)}</div></div>`).join('')}</div>
+    <div class="card section"><div class="table-label">Table 3.7</div><h2>Birth History</h2>${Array.from({length:state.memberCount},(_,i)=>`<div class="muted-box"><div class="form-grid-3">${inputField('H3.7','Table 3.7 — Birth History Results','Family Member','h37_member_'+i)}${inputField('H3.7','Table 3.7 — Birth History Results','Type of Delivery','h37_delivery_'+i)}${inputField('H3.7','Table 3.7 — Birth History Results','Hospital','h37_hospital_'+i)}${inputField('H3.7','Table 3.7 — Birth History Results','Date','h37_date_'+i,'date')}</div></div>`).join('')}</div>
+    <div class="card section"><div class="table-label">Table 3.8</div><h2>Beliefs and Practices</h2>${beliefs.map((b,i)=>`<div class="muted-box"><div style="font-weight:700;margin-bottom:8px">${escapeHtml(b)}</div><div class="form-grid">${selectField('H3.8','Table 3.8 — Beliefs and Practices Results','Belief','h38_belief_'+i,yn)}${textareaField('H3.8','Table 3.8 — Beliefs and Practices Results','Practice','h38_practice_'+i)}</div></div>`).join('')}</div>
+    <div class="card section"><div class="table-label">Table 3.9</div><h2>Nutritional Assessment</h2>${Array.from({length:state.memberCount},(_,i)=>`<div class="muted-box"><div class="form-grid-4">${inputField('H3.9','Table 3.9 — Nutritional Assessment Results','Family Member','h39_member_'+i)}${inputField('H3.9','Table 3.9 — Nutritional Assessment Results','Sex','h39_sex_'+i)}${inputField('H3.9','Table 3.9 — Nutritional Assessment Results','Age','h39_age_'+i)}${inputField('H3.9','Table 3.9 — Nutritional Assessment Results','Height','h39_height_'+i)}${inputField('H3.9','Table 3.9 — Nutritional Assessment Results','Weight','h39_weight_'+i)}${inputField('H3.9','Table 3.9 — Nutritional Assessment Results','BMI','h39_bmi_'+i)}${inputField('H3.9','Table 3.9 — Nutritional Assessment Results','Interpretation','h39_interp_'+i)}${inputField('H3.9','Table 3.9 — Nutritional Assessment Results','Intervention Done','h39_intervention_'+i)}</div></div>`).join('')}</div>
+    <div class="card section"><div class="table-label">Table 3.10</div><h2>Three-Day Diet Recall Meal</h2>${['Day 1','Day 2','Day 3'].map((d,i)=>`<div class="muted-box"><h3>${d}</h3><div class="form-grid-4">${inputField('H3.10','Table 3.10 — Diet Recall Results','Breakfast','h310_breakfast_'+i)}${inputField('H3.10','Table 3.10 — Diet Recall Results','AM Snack','h310_am_'+i)}${inputField('H3.10','Table 3.10 — Diet Recall Results','Lunch','h310_lunch_'+i)}${inputField('H3.10','Table 3.10 — Diet Recall Results','PM Snack','h310_pm_'+i)}${inputField('H3.10','Table 3.10 — Diet Recall Results','Dinner','h310_dinner_'+i)}</div></div>`).join('')}</div>
+    <div class="card section"><div class="table-label">Table 3.11</div><h2>Risk Factors Assessment Form</h2><div class="form-grid-3">
+      ${checkboxGrid('H3.11','Table 3.11 — Family History Results','Family History of',['Hypertension','Cardiovascular disease','Diabetes Mellitus','Asthma','Cancer'],'h311_family_history')}
+      ${checkboxGrid('H3.11','Table 3.11 — Smoking Results','Cigarette / Tobacco Smoking',['Never','Passive smoker','Current smoker','Ex smoker'],'h311_smoking')}
+      ${checkboxGrid('H3.11','Table 3.11 — Alcohol Results','Alcohol Drinking',['Never','Alcohol drinker'],'h311_alcohol')}
+      ${inputField('H3.11','Table 3.11 — Risk Factors Results','No. of Cigarettes / day','h311_cigs_per_day')}
+      ${inputField('H3.11','Table 3.11 — Risk Factors Results','Age Started Smoking','h311_age_started')}
+      ${inputField('H3.11','Table 3.11 — Risk Factors Results','No. of Attempts to Quit','h311_quit_attempts')}
+      ${selectField('H3.11','Table 3.11 — Risk Factors Results','Any desire to quit?','h311_desire_quit',yn)}
+      ${inputField('H3.11','Table 3.11 — Risk Factors Results','Types of Alcohol','h311_alcohol_types')}
+      ${inputField('H3.11','Table 3.11 — Risk Factors Results','Frequency of Intake','h311_alcohol_freq')}
+      ${inputField('H3.11','Table 3.11 — Risk Factors Results','Type of Work / Occupation','h311_work_type')}
+      ${inputField('H3.11','Table 3.11 — Risk Factors Results','Means of Travel to Work','h311_travel')}
+      ${inputField('H3.11','Table 3.11 — Risk Factors Results','Activities Other Than Work','h311_other_activities')}
+      ${selectField('H3.11','Table 3.11 — Risk Factors Results','Physical Activity','h311_physical_activity',['Sedentary','Active'])}
+      ${selectField('H3.11','Table 3.11 — Risk Factors Results','Diagnosed with diabetes mellitus?','h311_dm_diagnosed',yn)}
+      ${inputField('H3.11','Table 3.11 — Risk Factors Results','Date of Diagnosis','h311_dm_date','date')}
+      ${inputField('H3.11','Table 3.11 — Risk Factors Results','FBS','h311_fbs')}
+      ${inputField('H3.11','Table 3.11 — Risk Factors Results','Servings of Fruit per Day','h311_fruit_servings')}
+      ${selectField('H3.11','Table 3.11 — Risk Factors Results','Fruit Intake','h311_fruit_intake',adequacy)}
+      ${inputField('H3.11','Table 3.11 — Risk Factors Results','Servings of Vegetable per Day','h311_veg_servings')}
+      ${selectField('H3.11','Table 3.11 — Risk Factors Results','Vegetable Intake','h311_veg_intake',adequacy)}
+      ${inputField('H3.11','Table 3.11 — Risk Factors Results','High Fat / High Salt Food Frequency','h311_fastfood')}
+      ${checkboxGrid('H3.11','Table 3.11 — Hypercholesterolemia Results','Hypercholesterolemia',['Elevated total cholesterol','Elevated LDL','Elevated triglycerides','Low HDL'],'h311_hyperchol')}
+      ${selectField('H3.11','Table 3.11 — Risk Factors Results','Do you often feel stressed?','h311_stress',yn)}
+      <div class="full">${textareaField('H3.11','Table 3.11 — Risk Factors Results','Sources of Stress','h311_stress_source')}</div>
+      ${inputField('H3.11','Table 3.11 — Risk Factors Results','Anthropometric Date','h311_anthro_date','date')}
+      ${inputField('H3.11','Table 3.11 — Risk Factors Results','Height (cm)','h311_height')}
+      ${inputField('H3.11','Table 3.11 — Risk Factors Results','Weight (kg)','h311_weight')}
+      ${inputField('H3.11','Table 3.11 — Risk Factors Results','BMI','h311_bmi')}
+      ${inputField('H3.11','Table 3.11 — Risk Factors Results','Waist (cm)','h311_waist')}
+      ${inputField('H3.11','Table 3.11 — Risk Factors Results','Hip (cm)','h311_hip')}
+      ${inputField('H3.11','Table 3.11 — Risk Factors Results','W/H Ratio','h311_whr')}
+      ${inputField('H3.11','Table 3.11 — Risk Factors Results','Nutritional Status','h311_nutritional')}
+      ${inputField('H3.11','Table 3.11 — Risk Factors Results','Blood Pressure','h311_bp')}
+      ${selectField('H3.11','Table 3.11 — Risk Factors Results','Hypertension','h311_htn',yn)}
+      ${inputField('H3.11','Table 3.11 — Risk Factors Results','Digital Rectal Exam Date','h311_dre','date')}
+      ${inputField('H3.11','Table 3.11 — Risk Factors Results','Clinical Breast Exam Date','h311_cbe','date')}
+      ${inputField('H3.11','Table 3.11 — Risk Factors Results','Acetic Acid Wash Date','h311_acetic','date')}
+      ${inputField('H3.11','Table 3.11 — Risk Factors Results','Pap Smear Date','h311_pap','date')}
+      <div class="full">${textareaField('H3.11','Table 3.11 — Risk Factors Results','Summary: Client Not at Risk','h311_notrisk')}</div>
+      <div class="full">${textareaField('H3.11','Table 3.11 — Risk Factors Results','Summary: Client at Risk','h311_risk')}</div>
+    </div></div>
+    <div class="card section"><div class="table-label">Table 3.12</div><h2>Physical Assessment</h2><div class="form-grid-4">
+      ${inputField('H3.12','Table 3.12 — Physical Assessment Results','Date of Assessment','h312_date','date')}
+      ${inputField('H3.12','Table 3.12 — Physical Assessment Results','Name','h312_name')}
+      ${inputField('H3.12','Table 3.12 — Physical Assessment Results','Age','h312_age')}
+      ${inputField('H3.12','Table 3.12 — Physical Assessment Results','Date of Birth','h312_dob','date')}
+      ${inputField('H3.12','Table 3.12 — Physical Assessment Results','Height','h312_height')}
+      ${inputField('H3.12','Table 3.12 — Physical Assessment Results','Weight','h312_weight')}
+      ${inputField('H3.12','Table 3.12 — Physical Assessment Results','BT','h312_bt')}
+      ${inputField('H3.12','Table 3.12 — Physical Assessment Results','BP','h312_bp')}
+      ${inputField('H3.12','Table 3.12 — Physical Assessment Results','HR/PR','h312_hrpr')}
+      ${inputField('H3.12','Table 3.12 — Physical Assessment Results','RR','h312_rr')}
+    </div>${checkboxGrid('H3.12','Table 3.12 — Mental Status Results','Mental Status',['Alert','Lethargic','Coma','Obtunded','Stuporous'],'h312_mental')}
+    <div class="form-grid-3">${inputField('H3.12','Table 3.12 — Physical Assessment Results','Allergies - Food','h312_allergy_food')}${inputField('H3.12','Table 3.12 — Physical Assessment Results','Allergies - Medication','h312_allergy_med')}${inputField('H3.12','Table 3.12 — Physical Assessment Results','Allergies - Others','h312_allergy_other')}</div>
+    ${checkboxGrid('H3.12','Table 3.12 — Skin Results','Skin',['Warm','Dry','Pale','Cool','Flushed','Diaphoretic','Jaundice','Cyanosis','Birthmarks','Lesions','Others'],'h312_skin')}
+    <div class="form-grid-3">${selectField('H3.12','Table 3.12 — Physical Assessment Results','Airway','h312_airway',['Patent','Impaired'])}${checkboxGrid('H3.12','Table 3.12 — Breathing Results','Breathing',['Unlabored','Labored','Shallow','Deep','Normal'],'h312_breathing')}${checkboxGrid('H3.12','Table 3.12 — Breath Sounds Results','Breath Sounds',['Clear','Wheezing','Crackles','Others'],'h312_breathsounds')}</div>
+    ${checkboxGrid('H3.12','Table 3.12 — Cardiac Results','Cardiac',['Regular rhythm','Murmur','Extra sound','Strong','Others'],'h312_cardiac')}
+    ${checkboxGrid('H3.12','Table 3.12 — Pupil Results','Pupil',['Round','Equal','Reactive to light','Non-reactive to light'],'h312_pupil')}
+    <div class="form-grid">${inputField('H3.12','Table 3.12 — Physical Assessment Results','Capillary Refill (seconds)','h312_capillary')}${selectField('H3.12','Table 3.12 — Physical Assessment Results','Jugular Neck Veins','h312_jugular',['Not visible','Visible'])}</div>
+    ${physicalParts.map((part,i)=>`<div class="muted-box"><div class="form-grid">${selectField('H3.12','Table 3.12 — Physical Assessment Results',part+' - Status','h312_part_status_'+i,['Normal','Abnormal'])}${textareaField('H3.12','Table 3.12 — Physical Assessment Results',part+' - Finding','h312_part_finding_'+i)}</div></div>`).join('')}</div>
+    <div class="card section"><div class="table-label">Table 3.13</div><h2>Immunization Status (1 y/o and below & pregnant mother)</h2>${Array.from({length:state.memberCount},(_,i)=>`<div class="muted-box"><div class="form-grid-4">
+      ${inputField('H3.13','Table 3.13 — Immunization Results','Family Member','h313_member_'+i)}
+      ${inputField('H3.13','Table 3.13 — Immunization Results','Age','h313_age_'+i)}
+      ${inputField('H3.13','Table 3.13 — Immunization Results','BCG','h313_bcg_'+i)}
+      ${inputField('H3.13','Table 3.13 — Immunization Results','Hepa B','h313_hepab_'+i)}
+      ${inputField('H3.13','Table 3.13 — Immunization Results','Penta','h313_penta_'+i)}
+      ${inputField('H3.13','Table 3.13 — Immunization Results','OPV','h313_opv_'+i)}
+      ${inputField('H3.13','Table 3.13 — Immunization Results','IPV','h313_ipv_'+i)}
+      ${inputField('H3.13','Table 3.13 — Immunization Results','PCV','h313_pcv_'+i)}
+      ${inputField('H3.13','Table 3.13 — Immunization Results','MMR','h313_mmr_'+i)}
+      ${inputField('H3.13','Table 3.13 — Immunization Results','Others - Type','h313_other_type_'+i)}
+      ${inputField('H3.13','Table 3.13 — Immunization Results','Others - Dose','h313_other_dose_'+i)}
+    </div></div>`).join('')}</div>
+    <div class="card section"><div class="table-label">Table 3.14</div><h2>Brushing of Teeth</h2>${Array.from({length:state.memberCount},(_,i)=>`<div class="muted-box"><div class="form-grid-4">
+      ${inputField('H3.14','Table 3.14 — Brushing of Teeth Results','Family Member','h314_member_'+i)}
+      ${inputField('H3.14','Table 3.14 — Brushing of Teeth Results','Age','h314_age_'+i)}
+      ${selectField('H3.14','Table 3.14 — Brushing of Teeth Results','Frequency','h314_frequency_'+i,dailyFreq)}
+      ${inputField('H3.14','Table 3.14 — Brushing of Teeth Results','Other Products Used','h314_products_'+i)}
+      ${selectField('H3.14','Table 3.14 — Brushing of Teeth Results','Frequency of Products Used','h314_products_freq_'+i,dailyFreq)}
+    </div></div>`).join('')}</div>
+    <div class="card section"><div class="table-label">Table 3.15</div><h2>Taking a Bath</h2>${Array.from({length:state.memberCount},(_,i)=>`<div class="muted-box"><div class="form-grid-4">
+      ${inputField('H3.15','Table 3.15 — Taking a Bath Results','Family Member','h315_member_'+i)}
+      ${inputField('H3.15','Table 3.15 — Taking a Bath Results','Age','h315_age_'+i)}
+      ${selectField('H3.15','Table 3.15 — Taking a Bath Results','Frequency','h315_frequency_'+i,dailyFreq)}
+      ${inputField('H3.15','Table 3.15 — Taking a Bath Results','Other Products Used','h315_products_'+i)}
+      ${selectField('H3.15','Table 3.15 — Taking a Bath Results','Frequency of Products Used','h315_products_freq_'+i,dailyFreq)}
+    </div></div>`).join('')}</div>
+    <div class="card section"><div class="table-label">Table 3.16</div><h2>Adequacy of Rest and Sleep, Exercise, Protective Measures, Relaxation and Stress Management</h2>${Array.from({length:state.memberCount},(_,i)=>`<div class="muted-box"><div class="form-grid-4">
+      ${inputField('H3.16','Table 3.16 — Rest, Sleep, Exercise Results','Family Member','h316_member_'+i)}
+      ${inputField('H3.16','Table 3.16 — Rest, Sleep, Exercise Results','Age','h316_age_'+i)}
+      ${inputField('H3.16','Table 3.16 — Rest, Sleep, Exercise Results','Hours of Sleep','h316_sleep_'+i)}
+      ${selectField('H3.16','Table 3.16 — Rest, Sleep, Exercise Results','Adequacy of Rest/Sleep','h316_sleep_adequacy_'+i,rmrnr)}
+      ${inputField('H3.16','Table 3.16 — Rest, Sleep, Exercise Results','Type of Activity / Exercise','h316_exercise_type_'+i)}
+      ${inputField('H3.16','Table 3.16 — Rest, Sleep, Exercise Results','Frequency','h316_exercise_freq_'+i)}
+      ${inputField('H3.16','Table 3.16 — Rest, Sleep, Exercise Results','Duration','h316_exercise_duration_'+i)}
+      ${selectField('H3.16','Table 3.16 — Rest, Sleep, Exercise Results','Exercise Adequacy','h316_exercise_adequacy_'+i,rmrnr)}
+      ${selectField('H3.16','Table 3.16 — Rest, Sleep, Exercise Results','Use of Mosquito Nets When Sleeping','h316_mosquito_'+i,yn)}
+      ${selectField('H3.16','Table 3.16 — Rest, Sleep, Exercise Results','Footwear / Boots in Farming','h316_boots_'+i,yn)}
+      ${selectField('H3.16','Table 3.16 — Rest, Sleep, Exercise Results','Use of Mask When Exposed / Spraying','h316_mask_'+i,yn)}
+      ${selectField('H3.16','Table 3.16 — Rest, Sleep, Exercise Results','Protective Gears in Manual Works','h316_gear_'+i,yn)}
+      ${inputField('H3.16','Table 3.16 — Rest, Sleep, Exercise Results','Type of Stress','h316_stress_type_'+i)}
+      ${inputField('H3.16','Table 3.16 — Rest, Sleep, Exercise Results','Stress Management','h316_stress_mgmt_'+i)}
+      ${selectField('H3.16','Table 3.16 — Rest, Sleep, Exercise Results','Effectiveness','h316_effective_'+i,['Yes','No'])}
+    </div></div>`).join('')}</div>
+    <div class="card section"><div class="table-label">Table 3.17</div><h2>Preventive and Promotive Health Services</h2>${matrix('H3.17','Table 3.17 — Preventive and Promotive Health Services Results',preventiveServices,['Avail','Do not avail'],'h317_services')}<div class="form-grid-3">
+      ${selectField('H3.17','Table 3.17 — Preventive and Promotive Health Services Results','Medical Check-up','h317_medical',['Every month','Every year','Every 2 years','Every 3 years'])}
+      ${selectField('H3.17','Table 3.17 — Preventive and Promotive Health Services Results','Dental Check-up','h317_dental',['Every month','Every 6 months','Every year','Every 2 years'])}
+      ${selectField('H3.17','Table 3.17 — Preventive and Promotive Health Services Results','Pest Control','h317_pest',['Quarterly','Twice a year','Every year','Every 2 years'])}
+    </div></div>
+  `;
+}
+function renderLeadership(){
+  const el=document.getElementById('tab-leadership');
+  el.innerHTML=`
+    <div class="card section"><div class="table-label">Leadership Table 1</div><h2>Core Group Formation</h2><div class="form-grid">
+      ${inputField('LEAD1','Leadership Table 1 — Core Group Formation Results','Potential Core Group Leader','lead_leader')}
+      ${Array.from({length:6},(_,i)=>inputField('LEAD1','Leadership Table 1 — Core Group Formation Results','Potential Core Group Member '+(i+1),'lead_member_'+i)).join('')}
+    </div></div>
+    <div class="card section"><div class="table-label">Leadership Table 2</div><h2>Perceived Community Needs and Concerns</h2>
+      ${Array.from({length:6},(_,i)=>`<div style="margin-bottom:12px;">${textareaField('LEAD2','Leadership Table 2 — Community Needs Results','Concern '+(i+1),'lead_concern_'+i)}</div>`).join('')}
+    </div>
+  `;
+}
+function renderResults(){
+  const el=document.getElementById('tab-results'); const records=getFamilies(); const current=collectDataFromDom(); const source=records.length?records:(hasMeaningfulData(current)?[current]:[]);
+  const grouped={}; metaRegistry.forEach(m=>{ if(!grouped[m.tableId]) grouped[m.tableId]={title:m.tableTitle, items:[]}; grouped[m.tableId].items.push(m); });
+  let html=`<div class="metric-grid"><div class="card"><div class="metric-label">Saved Families</div><div class="metric-value">${records.length}</div></div><div class="card"><div class="metric-label">Current Draft Members</div><div class="metric-value">${state.memberCount}</div></div><div class="card"><div class="metric-label">Total Tables Tallied</div><div class="metric-value">${Object.keys(grouped).length}</div></div><div class="card"><div class="metric-label">Current Household Code</div><div class="metric-value" style="font-size:18px">${escapeHtml(current.table1_household_code || '—')}</div></div></div>`;
+  Object.entries(grouped).sort((a,b)=>a[0].localeCompare(b[0])).forEach(([id,obj])=>{
+    let section=`<div class="record-card"><strong>${escapeHtml(id + ' — ' + obj.title)}</strong><div class="matrix" style="margin-top:10px"><table><thead><tr><th>Result</th><th>Value / Count</th></tr></thead><tbody>`;
+    obj.items.forEach(meta=>{
+      const tally=tallyMetaAcrossRecords(source, meta);
+      if(tally.mode==='entries') section+=`<tr><td>${escapeHtml(meta.label)}</td><td>Entries: ${tally.count}</td></tr>`;
+      else {
+        const es=Object.entries(tally.counts).sort((a,b)=>String(a[0]).localeCompare(String(b[0])));
+        if(es.length) es.forEach(([k,v],idx)=>section+=`<tr><td>${escapeHtml(idx===0?meta.label:meta.label+' / '+k)}</td><td>${escapeHtml(idx===0 ? `${k}: ${v}` : String(v))}</td></tr>`);
+        else section+=`<tr><td>${escapeHtml(meta.label)}</td><td>No data yet</td></tr>`;
+      }
+    });
+    section+='</tbody></table></div></div>'; html+=section;
+  });
+  html+=`<div class="record-card"><strong>Saved Family List</strong><div class="matrix" style="margin-top:10px"><table><thead><tr><th>Family No.</th><th>Household Code</th><th>Address</th><th>Type of Family</th><th>Saved At</th></tr></thead><tbody>${records.length?records.map((r,i)=>`<tr><td>${i+1}</td><td>${escapeHtml(r.table1_household_code||'')}</td><td>${escapeHtml(r.table1_address||'')}</td><td>${escapeHtml(r.table1_family_type||'')}</td><td>${escapeHtml(r._savedAt||'')}</td></tr>`).join(''):'<tr><td colspan="5">No saved families yet.</td></tr>'}</tbody></table></div></div>`;
+  el.innerHTML=html;
+}
+function renderAll(){ beginRegistry(); renderHousehold(); renderMembers(); renderEnvironment(); renderHealth(); renderLeadership(); renderResults(); loadDraftIntoDom(); renderResults(); }
+
+document.querySelectorAll('.tab-btn').forEach(btn=>btn.addEventListener('click',()=>{ document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active')); document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active')); btn.classList.add('active'); document.getElementById('tab-'+btn.dataset.tab).classList.add('active'); if(btn.dataset.tab==='results') renderResults(); }));
+document.getElementById('saveFamilyBtn').addEventListener('click', saveCurrentFamily);
+document.getElementById('saveDraftBtn').addEventListener('click', saveDraftOnly);
+document.getElementById('clearFormBtn').addEventListener('click', clearFormForNextFamily);
+document.getElementById('clearAllBtn').addEventListener('click', clearAllFamilies);
+document.getElementById('exportExcelBtn').addEventListener('click', exportExcel);
+window.addMember=addMember; window.removeMember=removeMember;
+renderAll();
+</script>
+</body>
+</html>
